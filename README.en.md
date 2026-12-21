@@ -46,7 +46,7 @@ The button at the top right switches between Japanese and English. `?lang=ja` an
 ## How it works
 
 - **Particles**: up to 170,000, or 90,000 on small screens. A vertex shader computes position and colour for every scene and blends between them. Slower devices automatically draw fewer.
-- **Audio**: synthesised live with the Web Audio API. No recordings.
+- **Audio**: synthesised live with the Web Audio API. No recordings. It is on by default and, because of browser rules, starts the first time you touch the page.
 - **Structure**: a single file, `index.html`, with three.js pinned to 0.170.0.
 
 ## Credits

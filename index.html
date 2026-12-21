@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>九つの相</title>
-<meta name="claude:search" content="three.js で描く全画面のジェネラティブアート。同じ粒子の群れが、量子、光、音（クラドニ図形）、生命（黄金角の花）、混沌（ローレンツ軌道）、空間（重力波）、重力（ブラックホール）、時間（世界線）、次元（4次元のホップ束）へ姿を変える。ドラッグで見回し、タップで各場面が反応する。サウンドを入れると、場面ごとの響きがその場で合成される。日本語と英語を切り替えられる。Nine Phases, Japanese and English.particle art, physics visualization, WebGL.">
+<meta name="claude:search" content="three.js で描く全画面のジェネラティブアート。同じ粒子の群れが、量子、光、音（クラドニ図形）、生命（黄金角の花）、混沌（ローレンツ軌道）、空間（重力波）、重力（ブラックホール）、時間（世界線）、次元（4次元のホップ束）へ姿を変える。ドラッグで見回し、タップで各場面が反応する。場面ごとの響きがその場で合成される。日本語と英語を切り替えられる。Nine Phases, Japanese and English.particle art, physics visualization, WebGL.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
 <style>
@@ -52,7 +52,7 @@ dialog p{margin:0 0 6px}
 dialog button{background:#21171b;color:#f3ece2;margin-top:16px}
 </style>
 <div id="stage" role="img" aria-label="粒子の群れが量子、光、音、生命、混沌、空間、重力、時間、次元の姿へ移り変わる立体映像"></div>
-<header class="ui"><h1 id="work">九つの相</h1><div><button id="snd" aria-pressed="false">サウンド：切</button><button id="auto" aria-pressed="true">自動：入</button><button id="note">作品ノート</button><button id="bare">絵だけ</button><button id="lang" lang="en" aria-label="Switch to English">EN</button></div></header>
+<header class="ui"><h1 id="work">九つの相</h1><div><button id="snd" aria-pressed="true">サウンド：入</button><button id="auto" aria-pressed="true">自動：入</button><button id="note">作品ノート</button><button id="bare">絵だけ</button><button id="lang" lang="en" aria-label="Switch to English">EN</button></div></header>
 <button id="back">文字を戻す</button>
 <footer class="ui"><h2 id="name">量子</h2><p id="text">見られるまで、電子は一点にいない。雲の濃さは「そこで見つかる確率」。</p><p id="hint">タップすると観測。雲は一点に縮み、跡が残る。</p><nav id="nav" aria-label="相を選ぶ"></nav></footer>
 <dialog id="dlg" aria-label="作品ノート">
@@ -109,21 +109,22 @@ const SC=[
  {k:8,id:'dimension',n:'次元',t:'4次元の球面を埋める輪を、3次元へ映した影。どの二つの輪も、一度だけ絡み合う。',h:'タップすると、4次元の中で大きく回る。',
   en:{n:'Dimension',t:'A shadow, cast into three dimensions, of the circles that fill a sphere in four. Any two of them are linked exactly once.',h:'Tap for a great turn through the fourth dimension.'},cam:[1.12,.4,25],g:[.07,.045,.125]}];
 const UI={
- ja:{title:'九つの相',snd:['サウンド：切','サウンド：入'],auto:['自動：切','自動：入'],note:'作品ノート',bare:'絵だけ',back:'文字を戻す',close:'閉じる',nav:'相を選ぶ',
+ ja:{title:'九つの相',snd:['サウンド：切','サウンド：入'],auto:['自動：切','自動：入'],note:'作品ノート',bare:'絵だけ',back:'文字を戻す',wake:'触れると音も鳴り始める。',close:'閉じる',nav:'相を選ぶ',
   stage:'粒子の群れが量子、光、音、生命、混沌、空間、重力、時間、次元の姿へ移り変わる立体映像',
   seen:n=>`観測 ${n} 回。跡がたまるほど、雲の形が浮かんでくる。`,rev:'時間は逆向きに流れている。もう一度タップで元に戻る。',
   fail:'この環境では3D描画（WebGL）を開始できませんでした。別のブラウザか端末で開いてみてください。'},
- en:{title:'Nine Phases',snd:['Sound: off','Sound: on'],auto:['Auto: off','Auto: on'],note:'Notes',bare:'Art only',back:'Show text',close:'Close',nav:'Choose a phase',
+ en:{title:'Nine Phases',snd:['Sound: off','Sound: on'],auto:['Auto: off','Auto: on'],note:'Notes',bare:'Art only',back:'Show text',wake:' Touching the page also starts the sound.',close:'Close',nav:'Choose a phase',
   stage:'A moving 3D image in which one swarm of particles takes the forms of quantum, light, sound, life, chaos, space, gravity, time and dimension',
   seen:n=>`Observed ${n} ${n===1?'time':'times'}. As the marks add up, the shape of the cloud emerges.`,rev:'Time is running backwards. Tap again to restore it.',
   fail:'3D graphics (WebGL) could not start here. Please try another browser or device.'}};
 // 言語: URLの ?lang= → 前回の選択 → ブラウザの設定
-let L='',cur=0,auto=true,sndOn=false,hint=null;
+let L='',cur=0,auto=true,sndOn=true,sndLive=false,hint=null;   // sndLive: ブラウザが実際に音を許可したか
+try{sndOn=localStorage.getItem('nine-phases-sound')!=='off'}catch{}
 {const q=new URLSearchParams(location.search).get('lang');let m='';try{m=localStorage.getItem('nine-phases-lang')}catch{}
  L=[q,m].find(v=>v==='ja'||v==='en')||(/^ja/i.test(navigator.language||'')?'ja':'en')}
 const tr=s=>L==='en'?s.en:s;
 function label(){
- const s=tr(SC[cur]);$('name').textContent=s.n;$('text').textContent=s.t;$('hint').textContent=hint?hint():s.h;
+ const s=tr(SC[cur]);$('name').textContent=s.n;$('text').textContent=s.t;$('hint').textContent=(hint?hint():s.h)+(sndOn&&!sndLive?UI[L].wake:'');
  document.querySelectorAll('nav button').forEach((b,i)=>{b.setAttribute('aria-current',i===cur);b.lastChild.textContent=tr(SC[i]).n})}
 function words(){
  const u=UI[L];document.documentElement.lang=L;document.title=$('work').textContent=u.title;
@@ -406,6 +407,7 @@ const A=(()=>{
  function boot(){
   ac=new (window.AudioContext||window.webkitAudioContext)();
   master=ac.createGain();master.gain.value=0;const cp=ac.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=5;
+  ac.onstatechange=()=>{if(ac.state==='running'&&!sndLive){sndLive=true;label()}};
   an=ac.createAnalyser();an.fftSize=2048;master.connect(cp).connect(an).connect(ac.destination);
   const len=ac.sampleRate*4.5|0,ir=ac.createBuffer(2,len,ac.sampleRate);   // 広い空間の残響
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<len;i++){const t=i/len;l+=((R()*2-1)-l)*(.65-.5*t);d[i]=l*(1-t)**3}}
@@ -476,11 +478,11 @@ const A=(()=>{
   const b=makeBus();bus={b,v:V[k](b)};set(b.g.gain,1,.9);
  }
  return{enter,
-  toggle(){if(!ac)boot();on=!on;
+  power(v){if(v===on)return;if(!ac)boot();on=v;
    if(on){ac.resume();if(bus){bus.b.src.forEach(s=>s.stop());bus.b.g.disconnect();bus=null}enter(want);set(master.gain,.9,.3)}
-   else{set(master.gain,0,.15);setTimeout(()=>{if(!on)ac.suspend()},900)}
-   return on},
-  tick(dt){if(on&&bus)bus.v.tick(dt)},hit(){if(on&&bus)bus.v.hit()},tone(){if(on&&bus&&bus.v.tone)bus.v.tone()},
+   else{set(master.gain,0,.15);setTimeout(()=>{if(!on)ac.suspend()},900)}},
+  wake(){if(on&&ac.state!=='running'&&!document.hidden)ac.resume()},
+  tick(dt){if(on&&bus&&ac.state==='running')bus.v.tick(dt)},hit(){if(on&&bus)bus.v.hit()},tone(){if(on&&bus&&bus.v.tone)bus.v.tone()},
   hide(h){if(ac&&on)h?ac.suspend():ac.resume()},
   meter(){const d=new Float32Array(2048);an.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return[Math.sqrt(s/2048),p]}};
 })();
@@ -543,20 +545,24 @@ stage.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];fly=null},true
 stage.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<7)act(e.clientX,e.clientY);dn=null},true);
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setAuto(false);go(+b.dataset.i);history.replaceState(null,'','#'+SC[cur].id)}});
 $('auto').onclick=()=>setAuto(!auto);
-const sound=()=>{const v=sndOn=A.toggle();$('snd').textContent=UI[L].snd[+v];$('snd').setAttribute('aria-pressed',v)};
-$('snd').onclick=sound;document.addEventListener('visibilitychange',()=>A.hide(document.hidden));
+const sound=v=>{sndOn=v;A.power(v);$('snd').textContent=UI[L].snd[+v];$('snd').setAttribute('aria-pressed',v);label()};
+// 音がまだ許可されていない間は、ボタンもMキーも「切る」ではなく「鳴らす」として働く
+let wasLive=false;const flip=()=>{const v=sndOn&&!wasLive?true:!sndOn;sound(v);try{localStorage.setItem('nine-phases-sound',v?'on':'off')}catch{}};
+for(const t of['pointerdown','keydown'])addEventListener(t,()=>{wasLive=sndLive},true);
+for(const t of['pointerdown','pointerup','click','keydown'])addEventListener(t,()=>A.wake(),true);
+$('snd').onclick=flip;document.addEventListener('visibilitychange',()=>A.hide(document.hidden));
 $('note').onclick=()=>{$('dlg').showModal();$('dlg').scrollTop=0};$('close').onclick=()=>$('dlg').close();
 $('bare').onclick=()=>{document.body.classList.add('bare');$('back').focus()};
 $('back').onclick=()=>{document.body.classList.remove('bare');$('bare').focus()};
 addEventListener('keydown',e=>{
  if($('dlg').open)return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){setAuto(false);go((cur+(e.key==='ArrowRight'?1:SC.length-1))%SC.length)}
- else if(e.key==='m'||e.key==='M')sound();
+ else if(e.key==='m'||e.key==='M')flip();
  else if(e.key==='Escape')document.body.classList.remove('bare');
  else if(e.key===' '&&e.target===document.body){e.preventDefault();act(innerWidth/2,innerHeight/2)}});
 const route=()=>{const i=SC.findIndex(s=>'#'+s.id===location.hash);if(i>=0){setAuto(false);go(i,true)}};
 addEventListener('hashchange',route);
-setAuto(auto);A.enter(SC[cur].k);label();route();fin.uniforms.uG.value.set(...SC[cur].g);
+setAuto(auto);A.enter(SC[cur].k);sound(sndOn);route();fin.uniforms.uG.value.set(...SC[cur].g);
 
 // 重い端末では粒子を間引き、その分だけ明るくする
 let last=0,slow=0,n=N;const base=small?1.5:1;U.uGain.value=base;
