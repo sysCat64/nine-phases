@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>九つの相</title>
+<meta name="claude:search" content="three.js で描く全画面のジェネラティブアート。同じ粒子の群れが、量子、光、音（クラドニ図形）、生命（黄金角の花）、混沌（ローレンツ軌道）、空間（重力波）、重力（ブラックホール）、時間（世界線）、次元（4次元のホップ束）へ姿を変える。ドラッグで見回し、タップで各場面が反応する。サウンドを入れると、場面ごとの響きがその場で合成される。particle art, physics visualization, WebGL.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f6efe6;--soft:#cfc5bb;--bg:#160b12}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+h1,h2{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;margin:0;font-weight:500}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+.ui{position:fixed;z-index:1;transition:opacity .6s}
+header{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px max(4vw,18px);pointer-events:none}
+header h1{font-size:18px}
+header div{display:flex}
+header button,header h1{white-space:nowrap}
+@media(max-width:480px){header{justify-content:flex-end;padding-inline:4px}header h1{display:none}header button{padding:0 8px}}
+header button{pointer-events:auto;font-size:14px;color:var(--soft)}
+header button:hover{color:var(--ink)}
+footer{left:0;right:0;bottom:0;padding:70px max(4vw,18px) 12px;pointer-events:none;background:linear-gradient(transparent,rgb(0 0 0/.5))}
+footer h2{font-size:clamp(44px,8vw,84px);line-height:1.1}
+footer p{text-wrap:balance;margin:8px 0 0;max-width:33em;text-shadow:0 0 10px rgb(0 0 0/.7)}
+#hint{color:var(--soft);font-size:14px;margin-top:4px}
+nav{display:flex;margin-top:12px;pointer-events:auto}
+nav button{flex:1;text-align:left;padding:0;font-family:"Shippori Mincho",serif;font-size:17px;color:var(--soft);border-top:1px solid rgb(255 255 255/.28);position:relative}
+nav button[aria-current=true]{color:var(--ink)}
+nav i{position:absolute;left:0;top:-2px;height:3px;width:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+@media(max-width:640px){nav button{font-size:15px}}
+.bare .ui{opacity:0;visibility:hidden}
+#back{position:fixed;z-index:2;right:12px;top:10px;font-size:14px;opacity:.55;display:none}
+.bare #back{display:block}
+dialog{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;background:#f3ece2;color:#21171b;border:0;padding:24px clamp(18px,4vw,40px)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{font-size:32px}
+dialog h3{font:700 20px/1.4 "Shippori Mincho",serif;margin:22px 0 2px}
+dialog p{margin:0 0 6px}
+dialog button{background:#21171b;color:#f3ece2;margin-top:16px}
+</style>
+<div id="stage" role="img" aria-label="粒子の群れが量子、光、音、生命、混沌、空間、重力、時間、次元の姿へ移り変わる立体映像"></div>
+<header class="ui"><h1>九つの相</h1><div><button id="snd" aria-pressed="false">サウンド：切</button><button id="auto" aria-pressed="true">自動：入</button><button id="note">作品ノート</button><button id="bare">絵だけ見る</button></div></header>
+<button id="back">文字を戻す</button>
+<footer class="ui"><h2 id="name">量子</h2><p id="text">見られるまで、電子は一点にいない。雲の濃さは「そこで見つかる確率」。</p><p id="hint">タップすると観測。雲は一点に縮み、跡が残る。</p><nav id="nav" aria-label="相を選ぶ"></nav></footer>
+<dialog id="dlg" aria-labelledby="dt">
+<h2 id="dt">作品ノート</h2>
+<p>九つの場面は、すべて同じ粒子の並べ替えです。どこまでが計算で、どこからが演出かを記します。</p>
+<h3>量子</h3><p>水素原子の3d軌道と4f軌道を重ね合わせた波動関数です。粒子の集まり方と明るさは確率密度、色は波の位相を表します（中心付近は形が見えるよう暗く抑えています）。観測点はこの確率に従って選ばれるので、何度もタップすると跡が雲の形をなぞります。うなりの速さと、観測後に雲が戻る動きは演出です。</p>
+<h3>光</h3><p>白色光が格子を通る回折を、波長ごとに計算しています。曲がる角度は「次数×波長÷格子間隔」で決まり、赤ほど大きく曲がります。中央だけは全波長が重なるので白いまま。波の縞は見える大きさに拡大しています。</p>
+<h3>音</h3><p>板を音で揺らすと、振動しない線（節線）に砂が集まります。18世紀にクラドニが示した現象です。正方形の板の振動を余弦波の組み合わせで近似し、その式がゼロになる線へ粒子を寄せています。板の揺れは見えるように遅く、大きくしました。</p>
+<h3>生命</h3><p>花びらは中心で一枚ずつ生まれ、前の一枚から約137.5度（黄金角）回った向きに出ます。ヒマワリの種などに見られる並びです。タップで角度を135度に変えると、8枚で一周して重なり、すき間だらけになります。花の形と色は創作です。</p>
+<h3>混沌</h3><p>気象の研究から生まれたローレンツ方程式の軌道を、数値計算でたどっています。タップで放つ256個の光点は、出発点の違いが最大でも図形の幅の約1000分の1だけ。同じ式に従うのに、しばらくすると散り散りになります。</p>
+<h3>空間</h3><p>互いに回る二つの重い星が、面をくぼませ、重力波を広げます。波は公転の2倍の振動数で、渦を描いて外へ進みます。面のくぼみは空間の歪みのたとえで、揺れの大きさも誇張です。地球に届く実際の重力波による伸び縮みは、およそ10の21乗分の1です。</p>
+<h3>重力</h3><p>ブラックホールを囲むガスの円盤です。円盤が上下に回り込んで見えるのは、裏側から来る光が重力で曲がるため。近似的な重力レンズの式で、粒子ごとに見かけの位置を求めています。こちらへ向かう側が明るいのは、相対論的なドップラー効果です。一般相対論の厳密な光線計算ではなく、ガスの色と落ちる速さは演出です。</p>
+<h3>時間</h3><p>縦軸を時間にすると、回る星は螺旋の糸（世界線）になります。中央の明るい面が「いま」、上が未来、下が過去。円錐は光が届く範囲で、どの糸も、時間軸からの傾きが光より小さく収まります。未来の糸がほどけて霞むのは、最初の「量子」へつなげるための演出です。</p>
+<h3>次元</h3><p>4次元空間の球面は、互いに一度ずつ絡み合う無数の円で埋め尽くせます（ホップ・ファイブレーション）。その一部を4次元の中で回し、3次元へ投影しました。輪が膨らんだり裏返ったりして見えても、4次元の中ではどれも同じ大きさの円のままです。色は輪の見分けのために付けています。</p>
+<h3>サウンド</h3><p>録音は使わず、映像と同じ数値からその場で合成しています。「音」の高さは模様の次数から（n²＋m²に比例）、「生命」の旋律は花びら一枚ごとの向きから生まれます。角度が135度に狂うと、旋律も8音の繰り返しになります。「混沌」はローレンツ軌道の位置を音の高さに、「空間」のタップ音は、連星が合体する直前に高まる重力波の形に合わせました。「次元」は、いつまでも昇り続けるように聞こえる無限音階です。どの場面も耳に聞こえる高さへ移しており、音色と和音の選び方は創作です。</p>
+<button id="close">閉じる</button>
+</dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+const $=i=>document.getElementById(i);
+const SC=[
+ {k:0,id:'quantum',n:'量子',t:'見られるまで、電子は一点にいない。雲の濃さは「そこで見つかる確率」。',h:'タップすると観測。雲は一点に縮み、跡が残る。',cam:[1.32,.12,27],g:[.105,.045,.08]},
+ {k:1,id:'light',n:'光',t:'白い光は、格子を抜けると色ごとに違う角度へ分かれる。まっすぐ進む中央だけが白い。',h:'タップすると、光の波面がひとつ走る。',cam:[1.3,1.02,27],g:[.03,.035,.05]},
+ {k:4,id:'sound',n:'音',t:'音に震える板の上で、砂は揺れない場所へ逃げていく。集まった線が、音のかたち。',h:'タップすると、別の音に変わる。',cam:[.78,.55,25],g:[.045,.045,.13]},
+ {k:5,id:'life',n:'生命',t:'花びらは一枚ごとに約137.5度ずつ向きを変えて生まれる。それだけで、すき間なく開く。',h:'タップすると、角度がわずかに狂う。',cam:[.72,.3,25],g:[.035,.075,.04]},
+ {k:6,id:'chaos',n:'混沌',t:'決まった式に従うのに、先は読めない。わずかな違いが、まったく別の道になる。',h:'タップすると、ほぼ同じ場所から256個の光を放つ。',cam:[1.42,.35,24],g:[.11,.022,.03]},
+ {k:2,id:'space',n:'空間',t:'二つの重い星が回りあい、空間そのものを波立たせる。波は渦になって遠ざかる。',h:'面をタップすると、そこから波紋が広がる。',cam:[1.02,.5,23],g:[.02,.085,.09]},
+ {k:7,id:'gravity',n:'重力',t:'光さえ戻れない穴。背後の光が曲げられ、裏側の円盤が上下に回り込んで見える。',h:'タップすると、ガスの塊が渦を描いて落ちる。',cam:[1.44,.5,27],g:[.025,.02,.022]},
+ {k:3,id:'time',n:'時間',t:'回る星を時間の方向に積み重ねると、糸になる。明るい面が「いま」、上は未来、下は過去。',h:'タップすると、時間の向きが反転する。',cam:[1.28,.4,28],g:[.1,.06,.03]},
+ {k:8,id:'dimension',n:'次元',t:'4次元の球面を埋める輪を、3次元へ映した影。どの二つの輪も、一度だけ絡み合う。',h:'タップすると、4次元の中で大きく回る。',cam:[1.12,.4,25],g:[.07,.045,.125]}];
+$('nav').innerHTML=SC.map((s,i)=>`<button id="b-${s.id}" data-i="${i}"><i></i>${s.n}</button>`).join('');
+const fail=()=>{$('text').textContent='この環境では3D描画（WebGL）を開始できませんでした。別のブラウザか端末で開いてみてください。';$('hint').textContent=''};
+
+try{
+const THREE=await import('three');
+const [{OrbitControls},{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass}]=await Promise.all([
+ import('three/addons/controls/OrbitControls.js'),import('three/addons/postprocessing/EffectComposer.js'),
+ import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),
+ import('three/addons/postprocessing/ShaderPass.js')]);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const small=Math.min(innerWidth,innerHeight)<600;
+const N=small?90000:170000;
+const QS=.36;            // ボーア半径 → 画面上の長さ
+const R=Math.random;
+
+/* ---------- 粒子の種 ---------- */
+// 3d(z²) と 4f(z(x²-y²)) の |ψ|² から半分ずつ標本抽出する
+const NA=Math.sqrt(1/(16*Math.PI/5*720*1.5**7)), NB=Math.sqrt(1/(Math.PI*(2/3-4/5+2/7)*40320*2**9));
+const gamma=(k,s)=>{let p=1;for(let i=0;i<k;i++)p*=1-R();return -Math.log(p)*s};
+function sample(){
+ const f=R()<.5; let x,y,z,w;
+ do{ z=2*R()-1; const a=R()*6.283185, q=Math.sqrt(1-z*z); x=q*Math.cos(a); y=q*Math.sin(a);
+     w=f?(3*z*z-1)**2/4:(z*(x*x-y*y))**2/.1482; }while(R()>w);
+ const r=f?gamma(7,1.5):gamma(9,2);
+ return [x*r,y*r,z*r];
+}
+const beat=t=>t*.55;
+function density(p,t){
+ const [x,y,z]=p,r=Math.hypot(x,y,z),a=NA*(3*z*z-r*r)*Math.exp(-r/3),b=NB*z*(x*x-y*y)*Math.exp(-r/4),w=beat(t);
+ return ((a+b*Math.cos(w))**2+(b*Math.sin(w))**2)/(a*a+b*b+1e-30);   // 0〜2
+}
+const pos=new Float32Array(N*3),s1=new Float32Array(N*4),s2=new Float32Array(N*4);
+for(let i=0;i<N;i++) pos.set(sample(),i*3);
+for(let i=0;i<N*4;i++){s1[i]=R();s2[i]=R()}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('aS',new THREE.BufferAttribute(s1,4));
+geo.setAttribute('aK',new THREE.BufferAttribute(s2,4));
+
+// ローレンツ軌道: 0〜127行は長い1本、128行〜は出発点をわずかにずらした256本
+function lorenz(){
+ const W=1024,H=384,d=new Float32Array(W*H*4),f=(p)=>[10*(p[1]-p[0]),p[0]*(28-p[2])-p[1],p[0]*p[1]-8/3*p[2]];
+ const add=(p,k,h)=>[p[0]+k[0]*h,p[1]+k[1]*h,p[2]+k[2]*h];
+ const adv=(p,h)=>{const a=f(p),b=f(add(p,a,h/2)),c=f(add(p,b,h/2)),e=f(add(p,c,h));return p.map((v,i)=>v+h/6*(a[i]+2*b[i]+2*c[i]+e[i]))};
+ const put=(i,p)=>{const v=f(p);d.set([p[0]*.34,(p[2]-25)*.34,p[1]*.34,Math.hypot(...v)/260],i*4)};
+ let p=[1,1,20];for(let i=0;i<4000;i++)p=adv(p,.006);const p0=p;
+ for(let i=0;i<W*128;i++){put(i,p);p=adv(p,.006)}
+ for(let j=0;j<256;j++){p=[p0[0]+j*1.6e-4,p0[1],p0[2]];for(let i=0;i<W;i++){put((128+j)*W+i,p);p=adv(p,.02)}}
+ const t=new THREE.DataTexture(d,W,H,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;return t;
+}
+/* ---------- 九つの場面の式 ---------- */
+const U={uT:{value:0},uTau:{value:0},uA:{value:0},uB:{value:0},uM:{value:1},uObs:{value:new THREE.Vector3()},uCol:{value:0},
+ uPulse:{value:99},uRip:{value:new THREE.Vector3(0,0,99)},uPx:{value:1},uGain:{value:1},uMode:{value:new THREE.Vector4(3,5,3,5)},uMx:{value:1},uDev:{value:0},uBut:{value:99},uInf:{value:99},uSpin:{value:.6},uTex:{value:lorenz()},uNA:{value:NA},uNB:{value:NB}};
+const vert=`
+attribute vec4 aS,aK;
+uniform float uT,uTau,uM,uCol,uPulse,uPx,uGain,uNA,uNB; uniform float uMx,uDev,uBut,uInf,uSpin; uniform vec4 uMode; uniform highp sampler2D uTex; uniform int uA,uB; uniform vec3 uObs,uRip;
+varying vec3 vC;
+const float TAU=6.2831853;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+vec3 gauss(vec4 k){float r=sqrt(-2.*log(k.x+1e-4));return vec3(r*cos(TAU*k.y),sqrt(-2.*log(k.z+1e-4))*cos(TAU*k.w),r*sin(TAU*k.y));}
+
+void quantum(out vec3 p,out vec3 c,out float s){
+  vec3 q=position; float r=length(q);
+  float a=uNA*(3.*q.z*q.z-r*r)*exp(-r/3.), b=uNB*q.z*(q.x*q.x-q.y*q.y)*exp(-r/4.), w=uT*.55;
+  float re=a+b*cos(w), im=-b*sin(w), d=(re*re+im*im)/(a*a+b*b+1e-30);
+  float cp=re/sqrt(re*re+im*im+1e-30), sp=im/sqrt(re*re+im*im+1e-30);
+  c=mix(vec3(1.,.16,.07),vec3(.12,.5,.95),smoothstep(-.5,.5,cp))+vec3(.35,.16,.0)*max(sp,0.)*.6;
+  float tw=.55+.9*pow(.5+.5*sin(uT*(1.+3.*aK.z)+aK.w*TAU),3.);
+  c*=d*tw*(.07+.4*smoothstep(4.,17.,r)); s=.5+.5*aK.y*aK.y;
+  p=q.xzy*${QS}+.05*vec3(sin(uT*2.+aS.x*TAU),sin(uT*2.3+aS.y*TAU),cos(uT*1.9+aS.z*TAU));
+  float k=smoothstep(0.,1.,clamp(uCol*1.3-aK.x*.3,0.,1.));
+  p=mix(p,uObs+gauss(aS)*.07,k); c=mix(c,vec3(1.,.8,.55)*.006,k);
+}
+
+vec3 spectrum(float l){ // l: nm
+  vec3 v=exp(-pow((vec3(l)-vec3(620.,540.,450.))/vec3(48.,40.,34.),vec3(2.)));
+  v.r+=.35*exp(-pow((l-410.)/22.,2.)); return v+.03;
+}
+float order(float u){return u<.09?-2.:u<.29?-1.:u<.71?0.:u<.91?1.:2.;}
+void light(out vec3 p,out vec3 c,out float s){
+  if(aS.x<.05){ // 格子
+    vec2 g=(floor(aK.xy*23.)-11.)*.2; p=vec3(-5.,g)+(aS.yzw-.5)*.03;
+    float e=1.-smoothstep(1.6,2.2,length(g));
+    c=vec3(.75,.85,1.)*(.07+.5*exp(-dot(g,g)*2.5))*e; s=.7; return; }
+  float l=mix(400.,700.,aS.z), m=order(aK.x), n=order(aK.y), L=29., B=9.;
+  vec2 k=vec2(m,n)*l/2150.; vec3 dir=vec3(sqrt(max(0.,1.-dot(k,k))),k);
+  float x=fract(aS.w+uT*.045)*L;
+  float rr=.42*sqrt(aK.z); vec2 disc=rr*vec2(cos(aK.w*TAU),sin(aK.w*TAU));
+  p=vec3(-5.,disc)+(x<B?vec3(x-B,0.,0.):dir*(x-B));
+  bool white=x<B||(m==0.&&n==0.);
+  c=white?vec3(.95,.97,1.)*.1:spectrum(l)*1.05;
+  float crest=pow(.5+.5*cos(TAU*aS.w*L/(1.5*l/550.)),2.);
+  c*=white?.8:.18+1.5*crest;
+  c*=smoothstep(0.,2.5,x)*(1.-smoothstep(L-9.,L,x));
+  c*=1.+9.*exp(-pow((x-uPulse*11.)*1.6,2.));
+  s=.6+.5*aS.y;
+}
+
+vec2 star(float t,float r){return r*vec2(cos(t),sin(t));}
+float sheet(vec2 q){
+  float O=1.1,r=length(q),f=atan(q.y,q.x); vec2 a=star(O*uT,1.7);
+  float y=-1.35/sqrt(dot(q-a,q-a)+.28)-1.35/sqrt(dot(q+a,q+a)+.28);
+  y+=.62*cos(2.*(f-O*(uT-r/1.75)))*smoothstep(1.8,5.,r)*8./(r+6.);
+  float d=length(q-uRip.xy)-uRip.z*4.; y+=1.1*cos(d*2.6)*exp(-d*d*.7)*exp(-uRip.z*.55);
+  return y;
+}
+void space(out vec3 p,out vec3 c,out float s){
+  if(aS.x<.07){ // 二つの星
+    float g=aS.y<.5?1.:-1.; vec2 a=g*star(1.1*uT,1.7);
+    vec3 n=normalize(gauss(aK)); p=vec3(a.x,sheet(a)+.55,a.y)+n*.42;
+    c=vec3(1.,.72,.36)*(.25+.3*max(n.y,0.)); s=.8; return; }
+  float W=13.5; vec2 q=aK.xy*2.*W-W;
+  if(aS.x<.86){ float g=floor(aS.y*55.)/54.*2.*W-W; q=aS.z<.5?vec2(g,q.y):vec2(q.x,g); }
+  float r=length(q),y=sheet(q); p=vec3(q.x,y,q.y);
+  float deep=smoothstep(-.7,-3.,y),hi=smoothstep(-.3,.45,y+.8*2.7/(r+1.));
+  c=mix(vec3(.07,.34,.36),vec3(.72,.95,.86),hi); c=mix(c,vec3(1.,.55,.2),deep);
+  c*=(1.-smoothstep(9.5,W,r))*(aS.x<.86?.62:.3); s=.62;
+}
+
+void timef(out vec3 p,out vec3 c,out float s){
+  float y=(aS.y*2.-1.)*11.5; vec2 q; float amp=1.;
+  if(aS.x<.2){ q=star(.95*(uTau+y)+(aS.z<.5?0.:TAU*.5),.85)+gauss(aK).xz*.07; amp=1.; }
+  else if(aS.x<.82){
+    float i=floor(aS.z*110.),r=1.9+7.6*pow(h1(i+3.),.75);
+    q=star(.92*pow(r,-1.5)*(uTau+y)*1.0+h1(i+51.)*TAU,r)+gauss(aK).xz*.022; amp=.85; }
+  else if(aS.x<.91){ y=0.; float r=10.*sqrt(aS.z); if(aK.x<.6)r=floor(r*1.2+.5)/1.2;
+    q=star(aS.w*TAU,r); p=vec3(q.x,0.,q.y); c=vec3(1.,.86,.66)*.3*(1.-smoothstep(6.,10.,r)); s=.6; return; }
+  else { float r=9.*sqrt(aS.z); q=star(aS.w*TAU,r); p=vec3(q.x,aS.y<.5?r:-r,q.y);
+    c=vec3(.6,.75,.9)*.36*(1.-smoothstep(5.,9.,r)); s=.6; return; }
+  float f=max(y,0.); p=vec3(q.x,y,q.y)+gauss(aK.wzyx)*.028*pow(f,1.75);
+  c=mix(vec3(1.,.42,.14),vec3(.42,.6,.85),smoothstep(-1.,2.5,y))*amp;
+  c*=y<0.?.75:.75*exp(-f*.13);
+  c+=vec3(1.,.9,.75)*1.8*exp(-y*y*9.);
+  c*=1.-smoothstep(8.5,11.5,abs(y)); s=.62;
+}
+// 音: クラドニ図形。板の節線（振動しない線）へ砂を寄せる
+float chl(vec2 u,vec2 k,out vec2 g){ u*=3.14159; vec2 a=cos(k*u.x),b=cos(k*u.y),A=-k*sin(k*u.x),B=-k*sin(k*u.y);
+  g=vec2(A.x*b.y-A.y*b.x,a.x*B.y-a.y*B.x)*3.14159; return a.x*b.y-a.y*b.x; }
+vec2 settle(vec2 u,vec2 k){ vec2 g; for(int i=0;i<7;i++){ float f=chl(u,k,g); vec2 d=-f*g/(dot(g,g)+.6); float l=length(d); u=clamp(u+d*min(1.,.035/(l+1e-5)),0.,1.); } return u; }
+void sound(out vec3 p,out vec3 c,out float s){
+  vec2 g; float e=clamp(uMx*1.5-aK.z*.5,0.,1.),m=smoothstep(0.,1.,e),hop=sin(e*3.14159);
+  if(aS.x<.74){
+    vec2 u=mix(settle(aK.xy,uMode.xy),settle(aK.xy,uMode.zw),m)+(aS.yz-.5)*(.012+.05*hop);
+    float f=mix(chl(u,uMode.xy,g),chl(u,uMode.zw,g),m);
+    p=vec3(u.x*17.-8.5,abs(f)*.5+hop*(.4+2.6*aS.w*aS.w)+.12*aK.w,u.y*17.-8.5);
+    c=mix(vec3(1.,.74,.4),vec3(1.,.95,.85),aS.w)*(.3+.25*hop); s=.55; return; }
+  vec2 u=vec2(aS.y,aS.z); if(aS.w<.75){ if(aK.x<.5)u.x=floor(u.x*41.)/40.;else u.y=floor(u.y*41.)/40.; }
+  float f=mix(chl(u,uMode.xy,g),chl(u,uMode.zw,g),m), y=f*sin(uT*7.)*.55;
+  p=vec3(u.x*17.-8.5,y-.35,u.y*17.-8.5);
+  c=mix(vec3(.12,.25,.8),vec3(.5,.35,.95),.5+.5*sin(uT*7.)*sign(f))*abs(f)*.3; s=.6;
+}
+// 生命: 黄金角 137.508° で中心から次々に生まれる花びら
+void life(out vec3 p,out vec3 c,out float s){
+  float M=460.,i=floor(aS.x*M),x=i+uT*2.2,k=floor(x/M),age=x-k*M,a=age/M;
+  float th=(k*M-i)*2.3999632+age*uDev, r=.38*sqrt(age);
+  float u=1.-aK.x*aK.x*.75, v=aK.y*2.-1.; if(aK.z<.3)v=sign(v)*(1.-.06*aK.w);
+  float len=.25+3.1*pow(a,.8), wid=.16+.95*a, tilt=mix(.12,1.42,pow(a,.62))+.06*sin(uT*.8+a*9.);
+  vec3 R=vec3(cos(th),0.,sin(th)),Tn=vec3(-R.z,0.,R.x),D=R*sin(tilt)+vec3(0.,1.,0.)*cos(tilt),Nn=cross(Tn,D);
+  float w=pow(max(0.,sin(3.14159*pow(u,.75))),.7);
+  p=R*r+vec3(0.,1.6-3.*a,0.)+D*len*u+Tn*v*w*wid+Nn*(.35*v*v*w*wid+.12*len*u*u);
+  c=mix(vec3(.75,.85,.25),vec3(1.,.42,.3),smoothstep(.02,.3,a)); c=mix(c,vec3(.95,.16,.42),smoothstep(.3,1.,a));
+  c*=.3+.75*pow(u,3.)+.4*step(aK.z,.3); c=mix(c,vec3(1.,.8,.6)*.6,smoothstep(.93,1.,u)*.7);
+  c*=smoothstep(0.,.012,a)*(1.-smoothstep(.93,1.,a))*.55; s=.5;
+}
+// 混沌: ローレンツ方程式の軌道（計算済み）をたどる
+vec4 trj(float i){ float a=floor(i); int n=int(a); vec4 A=texelFetch(uTex,ivec2(n%1024,n/1024),0),B=texelFetch(uTex,ivec2((n+1)%1024,(n+1)/1024),0); return mix(A,B,i-a); }
+void chaos(out vec3 p,out vec3 c,out float s){
+  if(aS.x<.1){ float j=floor(aS.y*256.),t=min(uBut*62.-aK.x*aK.x*22.,1021.);
+    if(t<0.){p=trj((128.+j)*1024.).xyz;c=vec3(0.);s=.5;return;}
+    vec4 q=trj((128.+j)*1024.+t); p=q.xyz+gauss(aK.yzwx)*.025;
+    c=vec3(.55,.9,1.)*(1.-aK.x*.8)*.3*(1.-smoothstep(14.,16.3,uBut)); s=.85; return; }
+  float L=aS.x<.45?9000.:130000.; vec4 q=trj(mod(aS.y*L+uT*26.,L));
+  p=q.xyz+gauss(aK)*(aS.x<.45?.012:.03);
+  float v=clamp(q.w,0.,1.); c=mix(vec3(.85,.08,.1),vec3(1.,.5,.16),smoothstep(.1,.45,v)); c=mix(c,vec3(1.,.9,.7),smoothstep(.45,1.,v));
+  c*=aS.x<.45?.55:.17; s=.55;
+}
+// 重力: 降着円盤とブラックホール。背後の光をレンズの式で曲げる
+void hole(out vec3 p,out vec3 c,out float s){
+  float Rs=1.05,D=length(cameraPosition); vec3 n=-cameraPosition/D; vec3 P;
+  if(aS.x<.045){ // 光子球のふち
+    vec3 e=normalize(cross(n,vec3(0.,1.,.001))),f=cross(e,n); float r=2.6*Rs*(1.+.025*aS.y*aS.y);
+    p=(e*cos(aS.z*TAU)+f*sin(aS.z*TAU))*r; c=vec3(1.,.82,.6)*.55; s=.5; return; }
+  if(aS.x<.16){ // 背景の星
+    vec3 q=normalize(gauss(aK)); P=q*48.; c=mix(vec3(1.,.8,.6),vec3(.7,.85,1.),aS.y)*(.12+2.2*pow(aS.z,14.)); s=1.1; }
+  else { float r,f,b=1.;
+    if(aS.x<.2){ float t=uInf-aK.x*1.1; r=pow(max(0.,401.*(1.-t/8.)),.4); f=.6+1.3*(11.-r); r+=(aK.y-.5)*.5; f+=(aK.z-.5)*.09;
+      b=(t<0.||r<2.)?0.:2.6; c=vec3(.75,.9,1.); }
+    else { r=3.1*Rs+8.6*pow(aS.y,1.35); f=aS.z*TAU+uT*3.4*pow(r,-1.5);
+      c=mix(vec3(1.,.84,.6),vec3(1.,.36,.09),smoothstep(3.3,7.,r)); c=mix(c,vec3(.6,.1,.06),smoothstep(7.,11.5,r));
+      b=(.35+.9*h1(floor(r*13.)))*(1.-smoothstep(8.5,11.8,r)); b*=.55+.45*sin(3.*(aS.z*TAU)+r*2.2); b*=1.6*pow(4./r,.8); }
+    P=vec3(r*cos(f),(aK.w-.5)*.05*r,r*sin(f));
+    vec3 V=vec3(-sin(f),0.,cos(f))*sqrt(Rs/(2.*max(r-Rs,Rs)));   // ドップラー効果
+    float dop=sqrt(1.-dot(V,V))/(1.-dot(V,normalize(cameraPosition-P)));
+    c=mix(c,vec3(.8,.9,1.),clamp((dop-1.1)*.9,0.,.55))*b*pow(dop,3.)*.3; s=.55; }
+  vec3 d=P-cameraPosition; float z=dot(d,n),dl=z-D; vec3 b=d-n*z; p=P;
+  if(dl<=0.&&aS.x<.16)c*=0.;
+  if(dl>0.){ if(aS.x>=.16)c*=1.+1.6*smoothstep(0.,4.,dl); float bl=length(b)+1e-4,be=bl*D/z,q=sqrt(be*be+8.*Rs*D*dl/z); vec3 dir=b/bl; float th=.5*(be+q);
+    if(aK.y>.72){th=.5*(q-be);dir=-dir;c*=1.4;if(th<2.6*Rs)c*=0.;}
+    th=max(th,2.62*Rs); p=cameraPosition+n*z+dir*th*z/D; }
+}
+// 次元: 4次元球面のホップ・ファイブレーションを回して3次元へ投影する
+void dimen(out vec3 p,out vec3 c,out float s){
+  float k=floor(aS.x*4.),i=floor(aS.y*38.),f=(i+.5*mod(k,2.))/38.*TAU,e=k<1.?.32:k<2.?.62:k<3.?.92:1.2,x=aS.z*TAU+uT*.12;
+  vec4 q=vec4(cos(e)*cos(x+f),cos(e)*sin(x+f),sin(e)*cos(x),sin(e)*sin(x));
+  float a=uSpin,b=uSpin*.61; q.xw=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xw; q.yz=mat2(cos(b),-sin(b),sin(b),cos(b))*q.yz;
+  float w=1.-q.w; p=q.xzy/max(w,.05)*2.9; float l=length(p);
+  p+=gauss(aK)*.012*(1.+l*.12);
+  vec3 h=.5+.5*cos(f+vec3(0.,2.1,4.2)+k*.7); c=mix(vec3(1.,.36,.5),vec3(.35,.72,1.),h.x); c=mix(c,vec3(1.,.85,.45),h.y*h.y*.75);
+  c*=.24*clamp(l*l*.09,.35,3.)*(1.-smoothstep(16.,30.,l)); s=.55;
+}
+void scn(int k,out vec3 p,out vec3 c,out float s){
+  if(k==0)quantum(p,c,s);else if(k==1)light(p,c,s);else if(k==2)space(p,c,s);else if(k==3)timef(p,c,s);
+  else if(k==4)sound(p,c,s);else if(k==5)life(p,c,s);else if(k==6)chaos(p,c,s);else if(k==7)hole(p,c,s);else dimen(p,c,s);
+}
+void main(){
+  vec3 p,c;float s; scn(uB,p,c,s);
+  if(uM<1.){ vec3 a,d;float z; scn(uA,a,d,z);
+    float m=smoothstep(0.,1.,clamp(uM*1.7-aK.z*.7,0.,1.)),b=sin(m*3.14159);
+    float w=b*(.6+aS.w); vec3 o=mix(a,p,m); o.xz=mat2(cos(w),-sin(w),sin(w),cos(w))*o.xz;
+    p=o+gauss(aS)*b*.9; c=mix(d,c,m)*(1.-.35*b); s=mix(z,s,m); }
+  vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
+  float px=s*uPx/max(.5,-v.z);
+  vC=c*uGain*min(1.,px*px); gl_PointSize=max(1.,px)*1.8;
+}`;
+const frag=`varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float a=exp(-dot(d,d)*14.)-.03;if(a<0.)discard;gl_FragColor=vec4(vC*a,1.);}`;
+const mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:frag,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true});
+const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;
+const scene=new THREE.Scene();scene.add(pts);
+
+// 観測の跡
+const MK=400,mk=new THREE.BufferGeometry(),mp=new THREE.BufferAttribute(new Float32Array(MK*3),3);
+mk.setAttribute('position',mp);mk.setDrawRange(0,0);let seen=0;
+const mm=new THREE.ShaderMaterial({uniforms:{uPx:U.uPx,uO:{value:1}},blending:THREE.AdditiveBlending,depthTest:false,transparent:true,
+ vertexShader:`uniform float uPx;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=6.*uPx/-v.z;}`,
+ fragmentShader:`uniform float uO;void main(){vec2 d=gl_PointCoord-.5;gl_FragColor=vec4(vec3(1.,.9,.7)*exp(-dot(d,d)*30.)*uO*1.6,1.);}`});
+const marks=new THREE.Points(mk,mm);marks.frustumCulled=false;scene.add(marks);
+
+/* ---------- 画面 ---------- */
+const stage=$('stage'),ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+stage.append(ren.domElement);
+const cam=new THREE.PerspectiveCamera(42,1,.1,200),ctl=new OrbitControls(cam,ren.domElement);
+Object.assign(ctl,{enableDamping:true,enablePan:false,minDistance:4,maxDistance:70,autoRotate:!calm,autoRotateSpeed:.35});
+const comp=new EffectComposer(ren);comp.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.55,.75,.12);comp.addPass(bloom);
+const fin=new ShaderPass({uniforms:{tDiffuse:{value:null},uG:{value:new THREE.Vector3(...SC[0].g)},uT:U.uT,uAsp:{value:1}},
+ vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tDiffuse;uniform vec3 uG;uniform float uT,uAsp;varying vec2 vU;
+ void main(){vec3 c=1.-exp(-texture2D(tDiffuse,vU).rgb*1.35);vec2 q=(vU-.5)*vec2(uAsp,1.)/max(uAsp,1.);
+ vec3 g=uG*(1.55-1.9*dot(q,q)*2.);float n=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);
+ gl_FragColor=vec4(g+c*(1.-g)+(n-.5)*.022,1.);}`});
+comp.addPass(fin);
+let far=1,ratio=Math.min(devicePixelRatio||1,small?1.75:1.5);
+function size(){
+ const w=stage.clientWidth||1,h=stage.clientHeight||1;
+ ren.setPixelRatio(ratio);ren.setSize(w,h,false);comp.setPixelRatio(ratio);comp.setSize(w,h);
+ cam.aspect=w/h;const o=far;far=Math.max(1,1.18/cam.aspect);
+ cam.setViewOffset(w,h,w>900?-w*.1:0,w>900?h*.03:h*.09,w,h);cam.updateProjectionMatrix();
+ cam.position.multiplyScalar(far/o);
+ U.uPx.value=h*ratio*.075*Math.min(1,cam.aspect*1.1)*far;fin.uniforms.uAsp.value=cam.aspect;
+}
+const sph=a=>new THREE.Vector3().setFromSphericalCoords(a[2]*far,a[0],a[1]);
+new ResizeObserver(size).observe(stage);size();cam.position.copy(sph(SC[0].cam));
+
+/* ---------- 進行 ---------- */
+let cur=0,since=0,auto=!calm,dir=1,dirNow=1,obsT=99,devT=99,modeI=0,modeT=0,spinV=.16,fly=null;const DUR=24;
+/* ---------- 音: 映像と同じ数値からその場で合成する ---------- */
+const A=(()=>{
+ let ac=null,on=false,master,send,an,bus=null,want=-1;
+ const PENTA=[0,2,4,7,9],deg=(n,b=146.83)=>b*2**(Math.floor(n/5)+PENTA[((n%5)+5)%5]/12);  // ニ長調の五音音階
+ function boot(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=0;const cp=ac.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=5;
+  an=ac.createAnalyser();an.fftSize=2048;master.connect(cp).connect(an).connect(ac.destination);
+  const len=ac.sampleRate*4.5|0,ir=ac.createBuffer(2,len,ac.sampleRate);   // 広い空間の残響
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<len;i++){const t=i/len;l+=((R()*2-1)-l)*(.65-.5*t);d[i]=l*(1-t)**3}}
+  const cv=ac.createConvolver();cv.buffer=ir;send=ac.createGain();send.gain.value=.75;send.connect(cv).connect(master);
+ }
+ function makeBus(){
+  const g=ac.createGain(),src=[];g.gain.value=0;g.connect(master);g.connect(send);
+  const b={g,src,
+   osc(type,f,v,pan=0){const o=ac.createOscillator(),a=ac.createGain(),p=ac.createStereoPanner();o.type=type;o.frequency.value=f;a.gain.value=v;p.pan.value=pan;o.connect(a).connect(p).connect(g);o.start();src.push(o);return{o,a}},
+   noise(type,f,q,v){const n=ac.createBufferSource(),l=ac.sampleRate*3,bf=ac.createBuffer(1,l,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<l;i++)d[i]=R()*2-1;
+    n.buffer=bf;n.loop=true;const fl=ac.createBiquadFilter(),a=ac.createGain();fl.type=type;fl.frequency.value=f;fl.Q.value=q;a.gain.value=v;n.connect(fl).connect(a).connect(g);n.start();src.push(n);return{fl,a}},
+   note(f,{v=.1,d=2,at=.008,type='sine',pan=0,when=0,rev=false,to=0,curve=null}={}){
+    const t=ac.currentTime+when+.01,o=ac.createOscillator(),a=ac.createGain(),p=ac.createStereoPanner();o.type=type;p.pan.value=Math.max(-1,Math.min(1,pan));
+    if(curve)o.frequency.setValueCurveAtTime(curve,t,d);else{o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d)}
+    a.gain.setValueAtTime(1e-4,t);
+    if(rev){a.gain.exponentialRampToValueAtTime(v,t+d*.94);a.gain.linearRampToValueAtTime(0,t+d)}
+    else{a.gain.exponentialRampToValueAtTime(v,t+at);a.gain.exponentialRampToValueAtTime(1e-4,t+d)}
+    o.connect(a).connect(p).connect(g);o.start(t);o.stop(t+d+.05)}};
+  return b;
+ }
+ const set=(p,v,s=.05)=>p.setTargetAtTime(v,ac.currentTime,s);
+ const flow=(p,h)=>{const [x,y,z]=p;return[x+h*10*(y-x),y+h*(x*(28-z)-y),z+h*(x*y-8/3*z)]};
+ const hz=()=>{const m=U.uMode.value;return (m.z*m.z+m.w*m.w)*4};       // 板の固有振動数は n²+m² に比例
+ const V={
+  0(b){ // 量子: 雲のうなりと同じ周期で揺れる二つの音、偶然に鳴る粒
+   const x=b.osc('sine',73.42,.13),y=b.osc('sine',146.83,.07,-.4),z=b.osc('sine',220,.05,.4);
+   return{tick(dt){const c=Math.cos(U.uT.value*.55);set(y.a.gain,.05+.04*c);set(z.a.gain,.05-.04*c);if(R()<dt*1.5)b.note(deg(8+(R()*9|0)),{v:.018+.02*R(),d:1.8,pan:R()*1.6-.8})},
+    hit(){const p=U.uObs.value,f=deg(Math.round(16-p.length()*1.1));b.note(f,{v:.2,d:3.5,pan:p.x/8});b.note(f*2.76,{v:.05,d:1.4,pan:p.x/8})}}},
+  1(b){ // 光: 倍音を重ねた明るい和音
+   const o=[1,1.5,2,2.5,3,4].map((m,i)=>b.osc('sine',146.83*m,.03,(i%2?1:-1)*i*.15));let t=0;
+   return{tick(dt){t+=dt;o.forEach((q,i)=>set(q.a.gain,.075*(.35+.65*Math.sin(t*(.23+i*.07)+i*1.9)**2)));if(R()<dt*.9)b.note(deg(12+(R()*8|0)),{v:.022,d:2.6,at:.3,pan:R()*2-1})},
+    hit(){for(let i=0;i<10;i++)b.note(deg(5+i),{v:.07,d:1.8,when:i*.055,pan:-.8+i*.17})}}},
+  4(b){ // 音: 模様の次数から決まる高さ
+   const f=hz(),x=b.osc('triangle',f,.1),y=b.osc('sine',f*2.01,.035,.5),z=b.osc('sine',f/2,.09,-.3),n=b.noise('bandpass',5200,.8,0);let t=0;
+   return{tick(dt){t+=dt;const e=Math.sin(Math.min(1,U.uMx.value)*Math.PI);set(n.a.gain,.055*e);set(x.a.gain,.075+.02*Math.sin(t*7))},
+    tone(){const f=hz();set(x.o.frequency,f,.25);set(y.o.frequency,f*2.01,.3);set(z.o.frequency,f/2,.35)},hit(){}}},
+  5(b){ // 生命: 花びら1枚につき1音。向きがそのまま音の高さになる
+   b.osc('sine',73.42,.06);b.osc('sine',110,.045,.3);let t=0,n=0;
+   return{tick(dt){t+=dt*2.2;while(n<t){n++;const w=ease(Math.min(1,devT/2.5))*(1-ease(Math.min(1,Math.max(0,(devT-5.5)/3)))),u=(n*(w>.5?.375:.381966))%1;
+     b.note(deg(3+Math.floor(u*13)),{v:.085,d:1.5,pan:Math.cos(u*6.283)*.7});b.note(deg(3+Math.floor(u*13))*2,{v:.02,d:.6,pan:Math.cos(u*6.283)*.7})}},
+    hit(){b.note(110,{v:.12,d:2.5,to:103.8})}}},
+  6(b){ // 混沌: 軌道の位置が音の高さ。タップで、ほぼ同じ3声が走りだす
+   const x=b.osc('sawtooth',55,.0),lo=b.osc('sine',73.42,.1),n=b.noise('lowpass',180,1,.1);let main=[1,1,20],sh=[],t=0,age=0;x.a.gain.value=0;
+   const run=(p,h)=>{for(let i=0;i<10;i++)p=flow(p,h/10);return p},say=(p,v,ty)=>b.note(deg(Math.round(7+p[0]*.45)),{v,d:.9,type:ty,pan:p[0]/22});
+   return{tick(dt){t+=dt;age+=dt;set(lo.a.gain,.08+.03*Math.sin(t));if(t>.24){t-=.24;main=run(main,.12);say(main,.05,'triangle');
+      if(age<15)sh=sh.map((p,i)=>{p=run(p,.24);say(p,.07,i?'sine':'triangle');return p});else sh=[]}},
+    hit(){sh=[0,.02,.04].map(d=>[main[0]+d,main[1],main[2]]);age=0}}},
+  2(b){ // 空間: 公転の2倍で脈打つ低音。タップで重力波の「チャープ」
+   const x=b.osc('triangle',55,.12),y=b.osc('sine',82.4,.09,.3),n=b.noise('lowpass',260,2,.12);
+   return{tick(){const s=Math.sin(U.uT.value*2.2);set(x.a.gain,.1+.07*s);set(y.a.gain,.07-.045*s);set(n.fl.frequency,300+190*s,.1)},
+    hit(){const c=new Float32Array(200);for(let i=0;i<200;i++)c[i]=Math.min(520,58*(1-i/200)**(-3/8)*(1+i/400));b.note(0,{v:.2,d:2.6,at:2.2,type:'triangle',curve:c});b.note(49,{v:.25,d:2.5,when:2.55})}}},
+  7(b){ // 重力: うなる低音。落ちるものほど低く伸びていく
+   const x=b.osc('sine',49,.17),y=b.osc('sawtooth',49.35,.016),z=b.osc('sine',98.4,.05),n=b.noise('lowpass',140,3,.28);let t=0;
+   return{tick(dt){t+=dt;set(n.fl.frequency,170+90*Math.sin(t*.37),.2);set(z.a.gain,.045+.03*Math.sin(t*.61))},
+    hit(){b.note(880,{v:.09,d:7.6,at:.4,to:41});b.note(587.3,{v:.07,d:7.6,at:.4,to:39,type:'triangle',pan:.4})}}},
+  3(b){ // 時間: 時を刻むオルゴール。反転すると旋律も余韻も逆になる
+   const L=[0,4,7,9,7,5,8,11,9,7,4,2,5,7,4,1];b.osc('sine',73.42,.07);b.osc('sine',110,.04,-.3);let t=0,i=0;
+   return{tick(dt){t+=dt;if(t>.46){t-=.46;const r=dirNow<0;i=(i+(r?-1:1)+L.length)%L.length;b.note(deg(5+L[i]),{v:.1,d:r?1.1:2.2,rev:r,pan:i%2?.4:-.4});b.note(deg(5+L[i])*3.01,{v:.018,d:r?1:.5,rev:r});if(i%4===0)b.note(73.42,{v:.12,d:1.6,rev:r})}},
+    hit(){}}},
+  8(b){ // 次元: 終わりなく昇り続ける無限音階
+   const o=[];for(const m of[1,1.5])for(let i=0;i<7;i++)o.push({i,m,...b.osc('sine',50,0,(i%2?.5:-.5)*(m>1?1:-1))});let p=0;
+   return{tick(dt){p+=dt*spinV*.42;for(const q of o){const x=(q.i+p)%7;if(x<q.x){q.a.gain.cancelScheduledValues(ac.currentTime);q.o.frequency.setValueAtTime(36.7*q.m*2**x,ac.currentTime)}q.x=x;
+     set(q.o.frequency,36.7*q.m*2**x,.03);set(q.a.gain,.085*Math.exp(-(((x-3.1)/1.35)**2))/q.m)}},hit(){}}}
+ };
+ function enter(k){
+  want=k;if(!on)return;
+  if(bus){const o=bus.b;o.g.gain.cancelScheduledValues(ac.currentTime);set(o.g.gain,0,.9);setTimeout(()=>{o.src.forEach(s=>s.stop());o.g.disconnect()},5000)}
+  const b=makeBus();bus={b,v:V[k](b)};set(b.g.gain,1,.9);
+ }
+ return{enter,
+  toggle(){if(!ac)boot();on=!on;
+   if(on){ac.resume();if(bus){bus.b.src.forEach(s=>s.stop());bus.b.g.disconnect();bus=null}enter(want);set(master.gain,.9,.3)}
+   else{set(master.gain,0,.15);setTimeout(()=>{if(!on)ac.suspend()},900)}
+   return on},
+  tick(dt){if(on&&bus)bus.v.tick(dt)},hit(){if(on&&bus)bus.v.hit()},tone(){if(on&&bus&&bus.v.tone)bus.v.tone()},
+  hide(h){if(ac&&on)h?ac.suspend():ac.resume()},
+  meter(){const d=new Float32Array(2048);an.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return[Math.sqrt(s/2048),p]}};
+})();
+
+const bars=[...document.querySelectorAll('nav i')];
+function label(){const s=SC[cur];$('name').textContent=s.n;$('text').textContent=s.t;$('hint').textContent=s.h;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-current',i===cur));}
+function go(i,instant){
+ if(i===cur&&!instant)return;
+ U.uA.value=SC[cur].k;U.uB.value=SC[i].k;U.uM.value=instant||calm?1:0;cur=i;since=0;obsT=99;dir=1;devT=99;U.uBut.value=99;U.uInf.value=99;
+ const to=new THREE.Spherical(SC[i].cam[2]*far,SC[i].cam[0],SC[i].cam[1]);
+ const from=new THREE.Spherical().setFromVector3(cam.position);
+ to.theta=from.theta+Math.atan2(Math.sin(to.theta-from.theta),Math.cos(to.theta-from.theta));
+ if(instant||calm){cam.position.setFromSpherical(to);fly=null}else fly={from,to,k:0};
+ A.enter(SC[i].k);label();
+}
+function setAuto(v){auto=v;$('auto').textContent='自動：'+(v?'入':'切');$('auto').setAttribute('aria-pressed',v)}
+const ease=x=>x*x*x*(x*(6*x-15)+10);
+const MODES=[[3,5],[2,7],[4,6],[1,8],[5,8],[3,10],[4,9],[2,5]];
+function tone(){const m=U.uMode.value;modeI=(modeI+1)%MODES.length;m.set(m.z,m.w,...MODES[modeI]);U.uMx.value=0;modeT=0;A.tone()}
+function step(dt){
+ const K=SC[cur].k;modeT+=dt;if(K===4&&modeT>7&&!calm)tone();if(U.uMx.value<1)U.uMx.value=calm?1:Math.min(1,U.uMx.value+dt/2.2);
+ devT+=dt;U.uDev.value=.0437735*ease(Math.min(1,devT/2.5))*(1-ease(Math.min(1,Math.max(0,(devT-5.5)/3))));
+ U.uBut.value+=dt;U.uInf.value+=dt;spinV+=(.16-spinV)*Math.min(1,dt*.7);U.uSpin.value+=dt*spinV*(calm?0:1);
+ since+=dt;const sp=calm?0:1;
+ U.uT.value+=dt*sp;dirNow+=(dir-dirNow)*Math.min(1,dt*2);U.uTau.value+=dt*1.1*dirNow*sp;
+ if(U.uM.value<1)U.uM.value=Math.min(1,U.uM.value+dt/3.6);
+ obsT+=dt;U.uCol.value=obsT<.25?obsT/.25:obsT<1?1:Math.max(0,1-ease(Math.min(1,(obsT-1)/2.2)));
+ U.uPulse.value+=dt;U.uRip.value.z+=dt;
+ mm.uniforms.uO.value+=((K===0?1:0)-mm.uniforms.uO.value)*Math.min(1,dt*3);
+ const g=fin.uniforms.uG.value,t=SC[cur].g,k=Math.min(1,dt*1.2);g.set(g.x+(t[0]-g.x)*k,g.y+(t[1]-g.y)*k,g.z+(t[2]-g.z)*k);
+ if(fly){fly.k=Math.min(1,fly.k+dt/3.6);const e=ease(fly.k),a=fly.from,b=fly.to,l=(x,y)=>x+(y-x)*e;
+  cam.position.setFromSphericalCoords(l(a.radius,b.radius),l(a.phi,b.phi),l(a.theta,b.theta));if(fly.k>=1)fly=null}
+ ctl.update(dt);
+ bars.forEach((b,i)=>b.style.transform=`scaleX(${i!==cur?0:auto?Math.min(1,since/DUR):1})`);
+ A.tick(dt);
+ if(auto&&since>DUR)go((cur+1)%SC.length);
+}
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function act(x,y){
+ since=Math.min(since,DUR*.5);
+ const K=SC[cur].k;
+ if(K===0){
+  let p;do p=sample();while(R()*2>density(p,U.uT.value)); // 確率に従って一点を選ぶ
+  U.uObs.value.set(p[0],p[2],p[1]).multiplyScalar(QS);obsT=0;
+  mp.setXYZ(seen%MK,...U.uObs.value);mp.needsUpdate=true;seen++;mk.setDrawRange(0,Math.min(seen,MK));
+  $('hint').textContent=`観測 ${seen} 回。跡がたまるほど、雲の形が浮かんでくる。`;
+ }else if(K===1)U.uPulse.value=0;
+ else if(K===4)tone();
+ else if(K===5){if(devT<=8.5)return;devT=0}
+ else if(K===6)U.uBut.value=0;
+ else if(K===7)U.uInf.value=0;
+ else if(K===8)spinV=1.5;
+ else if(K===2){const b=stage.getBoundingClientRect(),h=new THREE.Vector3();
+  ray.setFromCamera(new THREE.Vector2((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2),cam);
+  if(ray.ray.intersectPlane(plane,h)&&h.length()<16)U.uRip.value.set(h.x,h.z,0);}
+ else{dir=-dir;$('hint').textContent=dir<0?'時間は逆向きに流れている。もう一度タップで元に戻る。':SC[cur].h}
+ A.hit();
+}
+let dn=null;
+stage.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];fly=null},true);
+stage.addEventListener('pointerup',e=>{if(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<7)act(e.clientX,e.clientY);dn=null},true);
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setAuto(false);go(+b.dataset.i);history.replaceState(null,'','#'+SC[cur].id)}});
+$('auto').onclick=()=>setAuto(!auto);
+const sound=()=>{const v=A.toggle();$('snd').textContent='サウンド：'+(v?'入':'切');$('snd').setAttribute('aria-pressed',v)};
+$('snd').onclick=sound;document.addEventListener('visibilitychange',()=>A.hide(document.hidden));
+$('note').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
+$('bare').onclick=()=>{document.body.classList.add('bare');$('back').focus()};
+$('back').onclick=()=>{document.body.classList.remove('bare');$('bare').focus()};
+addEventListener('keydown',e=>{
+ if($('dlg').open)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){setAuto(false);go((cur+(e.key==='ArrowRight'?1:SC.length-1))%SC.length)}
+ else if(e.key==='m'||e.key==='M')sound();
+ else if(e.key==='Escape')document.body.classList.remove('bare');
+ else if(e.key===' '&&e.target===document.body){e.preventDefault();act(innerWidth/2,innerHeight/2)}});
+const route=()=>{const i=SC.findIndex(s=>'#'+s.id===location.hash);if(i>=0){setAuto(false);go(i,true)}};
+addEventListener('hashchange',route);
+setAuto(auto);A.enter(SC[cur].k);label();route();fin.uniforms.uG.value.set(...SC[cur].g);
+
+// 重い端末では粒子を間引き、その分だけ明るくする
+let last=0,slow=0,n=N;const base=small?1.5:1;U.uGain.value=base;
+function frame(now){
+ const dt=(now-last)/1000;last=now;
+ if(dt<.5){slow=slow*.95+dt*.05;if(slow>.034&&n>35000){n=Math.round(n*.75);geo.setDrawRange(0,n);U.uGain.value=base*Math.sqrt(N/n);slow=.016}}
+ step(Math.min(dt,.05));comp.render();
+}
+window.piece={A,step,go,act,render:()=>comp.render(),stop:()=>ren.setAnimationLoop(null)};
+ren.setAnimationLoop(frame);
+}catch(e){console.error(e);fail()}
+</script>
+</body>
+</html>
