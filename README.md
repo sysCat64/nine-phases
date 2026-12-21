@@ -1,5 +1,7 @@
 # 九つの相 — Nine Phases
 
+日本語 | [English](README.en.md)
+
 同じ粒子の群れが、量子から次元まで九つの姿に並び替わる、three.js のジェネラティブアートです。
 
 **[作品を見る](https://syscat64.github.io/nine-phases/)**
@@ -28,6 +30,8 @@
 
 URL の末尾に `#quantum` `#light` `#sound` `#life` `#chaos` `#space` `#gravity` `#time` `#dimension` を付けると、その場面から始まります。
 
+表示言語は右上のボタンで日本語と英語を切り替えられます。`?lang=ja` `?lang=en` でも指定できます（場面と併用する例: `?lang=en#life`）。
+
 ## 操作
 
 | 操作 | 動き |
@@ -37,7 +41,7 @@ URL の末尾に `#quantum` `#light` `#sound` `#life` `#chaos` `#space` `#gravit
 | タップ、スペース | 場面ごとの反応 |
 | ← → | 場面の切り替え |
 | M | サウンドの入、切 |
-| Esc | 「絵だけ見る」から戻る |
+| Esc | 「絵だけ」から戻る |
 
 ## しくみ
 
